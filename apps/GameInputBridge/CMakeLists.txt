@@ -1,0 +1,2 @@
+add_executable(GameInputBridge main.cpp)
+target_link_libraries(GameInputBridge PRIVATE MappingCore InputProvider)
