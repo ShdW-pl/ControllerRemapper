@@ -1,5 +1,4 @@
 # ControllerRemapper
-# Controller Remapper
 
 Narzędzie dla systemu Windows (C++20) do zmiany przypisania przycisków kontrolerów
 Xbox i PlayStation 5 w grach na PC, np. gdy któryś przycisk jest uszkodzony
