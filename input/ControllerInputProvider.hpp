@@ -28,10 +28,13 @@ namespace remapper {
         void OpenFirstAvailable();
         void Close();
 
+        bool leftTriggerDown_ = false;
+        bool rightTriggerDown_ = false;
+        bool initialized_ = false;
+
         SDL_Gamepad* gamepad_ = nullptr;
         unsigned int gamepadId_ = 0;
         std::string deviceName_;
-        bool initialized_ = false;
     };
 
 }  // namespace remapper

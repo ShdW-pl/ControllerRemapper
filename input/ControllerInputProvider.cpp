@@ -30,6 +30,18 @@ namespace remapper {
             { SDL_GAMEPAD_BUTTON_DPAD_RIGHT, Button::DPadRight },
         };
 
+        // --- FRAGMENT 1: odczyt triggerów (wewnątrz anonimowej przestrzeni nazw) ---
+
+        // Triggery SDL zwraca jako oś 0..32767. Zamieniamy je na "wciśnięty / puszczony"
+        // z histerezą, żeby wartość drgająca w okolicy progu nie migała.
+        constexpr Sint16 kTriggerPressThreshold = 10000;    // ok. 30%
+        constexpr Sint16 kTriggerReleaseThreshold = 6500;   // ok. 20%
+
+        bool ReadTrigger(SDL_Gamepad* pad, SDL_GamepadAxis axis, bool wasDown) {
+            const Sint16 value = SDL_GetGamepadAxis(pad, axis);
+            return wasDown ? value > kTriggerReleaseThreshold : value > kTriggerPressThreshold;
+        }
+
     }  // namespace
 
     ControllerInputProvider::~ControllerInputProvider() {
@@ -70,12 +82,16 @@ namespace remapper {
         SDL_free(ids);
     }
 
+    // --- FRAGMENT 2: Close() z resetem stanu triggerów ---
+
     void ControllerInputProvider::Close() {
         if (gamepad_) {
             SDL_CloseGamepad(gamepad_);
             gamepad_ = nullptr;
             gamepadId_ = 0;
             deviceName_.clear();
+            leftTriggerDown_ = false;
+            rightTriggerDown_ = false;
         }
     }
 
@@ -97,11 +113,19 @@ namespace remapper {
 
         if (!gamepad_) return false;
 
+        // --- FRAGMENT 3: koniec Poll() - przyciski, a potem triggery ---
+
         for (const auto& link : kLinks) {
             if (SDL_GetGamepadButton(gamepad_, link.sdl)) {
                 state.set(IndexOf(link.logical));
             }
         }
+
+        leftTriggerDown_ = ReadTrigger(gamepad_, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, leftTriggerDown_);
+        rightTriggerDown_ = ReadTrigger(gamepad_, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, rightTriggerDown_);
+        if (leftTriggerDown_) state.set(IndexOf(Button::LeftTrigger));
+        if (rightTriggerDown_) state.set(IndexOf(Button::RightTrigger));
+
         return true;
     }
 

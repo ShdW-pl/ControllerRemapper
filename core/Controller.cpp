@@ -7,11 +7,12 @@ namespace remapper {
     namespace {
 
         constexpr std::array<std::string_view, kButtonCount> kButtonNames = {
-            "A", "B", "X", "Y",
-            "LeftBumper", "RightBumper",
-            "LeftStickClick", "RightStickClick",
-            "Back", "Start", "Guide",
-            "DPadUp", "DPadDown", "DPadLeft", "DPadRight",
+    "A", "B", "X", "Y",
+    "LeftBumper", "RightBumper",
+    "LeftStickClick", "RightStickClick",
+    "Back", "Start", "Guide",
+    "DPadUp", "DPadDown", "DPadLeft", "DPadRight",
+    "LeftTrigger", "RightTrigger",
         };
 
     }  // namespace

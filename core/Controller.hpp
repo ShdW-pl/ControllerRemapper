@@ -13,9 +13,10 @@ namespace remapper {
     };
 
     // Nazwy logiczne przycisków (niezależne od sprzętu).
-    // Dla PS5: Cross=A, Circle=B, Square=X, Triangle=Y, L1/R1=Bumper,
-    // L3/R3=StickClick, Create=Back, Options=Start, PS=Guide.
-    // Triggery (analogowe) dojdą w późniejszym etapie.
+// Dla PS5: Cross=A, Circle=B, Square=X, Triangle=Y, L1/R1=Bumper,
+// L3/R3=StickClick, L2/R2=Trigger, Create=Back, Options=Start, PS=Guide.
+// Triggery są analogowe, ale tu traktujemy je jak przyciski (wciśnięty / puszczony,
+// z progiem i histerezą w warstwie wejścia). Pełna wartość analogowa dojdzie później.
     enum class Button {
         A,
         B,
@@ -32,6 +33,8 @@ namespace remapper {
         DPadDown,
         DPadLeft,
         DPadRight,
+        LeftTrigger,
+        RightTrigger,
         Count_  // znacznik końca - nie jest prawdziwym przyciskiem
     };
 

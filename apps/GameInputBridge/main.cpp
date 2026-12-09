@@ -33,11 +33,18 @@ namespace {
         return text;
     }
 
-    MappingProfile DefaultProfile() {
+    /*MappingProfile DefaultProfile() {
         MappingProfile profile;
         profile.game = "Marvel's Spider-Man Remastered";
         profile.controller = ControllerType::Xbox;
         profile.mappings = { { Button::DPadRight, Button::RightStickClick, true } };
+        return profile;
+    } */
+    MappingProfile DefaultProfile() {
+        MappingProfile profile;
+        profile.game = "Bez mapowania";
+        profile.controller = ControllerType::Xbox;
+        // Brak reguł: wejście przechodzi bez zmian.
         return profile;
     }
 
@@ -73,11 +80,14 @@ int main(int argc, char** argv) {
     MappingEngine engine(profile);
 
     std::cout << "Profil: " << profile.game << " (" << ToString(profile.controller) << ")\n";
+    if (profile.mappings.empty()) {
+        std::cout << "  (brak reguł, wejście przechodzi bez zmian)\n";
+    }
     for (const auto& rule : profile.mappings) {
         std::cout << "  " << ToString(rule.input) << " -> " << ToString(rule.output)
             << (rule.enabled ? "" : " [wyłączona]") << '\n';
     }
-    std::cout << "Wciskaj przyciski. Ctrl+C kończy.\n\n";
+    std::cout << "Wciskaj przyciski. Ctrl+C konczy dzialanie programu.\n\n";
 
     bool wasConnected = false;
     ButtonSet lastPhysical;

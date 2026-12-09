@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "game": "Marvel's Spider-Man Remastered",
+  "controller": "Xbox",
+  "mappings": [
+    {
+      "input": "DPadRight",
+      "output": "RightStickClick",
+      "enabled": true
+    }
+  ]
+}
