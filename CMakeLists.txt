@@ -41,11 +41,24 @@ FetchContent_MakeAvailable(nlohmann_json googletest SDL3)
 
 set(REMAPPER_SDL_TARGET SDL3::SDL3-static)
 
+# ViGEmClient - biblioteka do wirtualnego kontrolera (tylko Windows).
+# Przypięta do konkretnego commita, bo projekt jest już zarchiwizowany.
+if (WIN32)
+  FetchContent_Declare(ViGEmClient
+    URL https://github.com/nefarius/ViGEmClient/archive/b66d02d57e32cc8595369c53418b843e958649b4.zip)
+  FetchContent_MakeAvailable(ViGEmClient)
+endif()
+
 enable_testing()
 
 add_subdirectory(core)
 add_subdirectory(tests)
 add_subdirectory(input)
+
+if (WIN32)
+  add_subdirectory(integration)
+  add_subdirectory(apps/VirtualPadTest)
+endif()
+
 add_subdirectory(apps/GameInputBridge)
-# add_subdirectory(integration)
 # add_subdirectory(apps/ControllerMapper)
