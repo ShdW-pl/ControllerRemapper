@@ -1,0 +1,2 @@
+add_executable(VirtualPadTest main.cpp)
+target_link_libraries(VirtualPadTest PRIVATE VirtualOutput)

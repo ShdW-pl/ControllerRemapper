@@ -1,17 +1,26 @@
-// PoC: odczyt kontrolera przez SDL3 + zastosowanie profilu + podgląd w konsoli.
-// Jeszcze bez wirtualnego kontrolera - sprawdzamy tylko, że odczyt i mapowanie działają.
+// Game Input Bridge: odczyt kontrolera przez SDL3, zastosowanie profilu
+// i (opcjonalnie, z flagą --virtual) wysyłanie wyniku do wirtualnego kontrolera.
+//
+// Użycie:
+//   GameInputBridge.exe [profil.json] [--virtual]
 
 #include <atomic>
 #include <chrono>
 #include <csignal>
 #include <iostream>
+#include <memory>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #include "core/MappingEngine.hpp"
 #include "core/ProfileManager.hpp"
 #include "core/ProfileValidator.hpp"
 #include "input/ControllerInputProvider.hpp"
+
+#ifdef REMAPPER_HAS_VIRTUAL_OUTPUT
+#include "integration/VirtualControllerOutput.hpp"
+#endif
 
 using namespace remapper;
 
@@ -33,18 +42,18 @@ namespace {
         return text;
     }
 
-    /*MappingProfile DefaultProfile() {
+   /* MappingProfile DefaultProfile() {
+        MappingProfile profile;
+        profile.game = "Bez mapowania";
+        profile.controller = ControllerType::Xbox;
+        // Brak regul: wejscie przechodzi bez zmian.
+        return profile;
+    }*/
+    MappingProfile DefaultProfile() {
         MappingProfile profile;
         profile.game = "Marvel's Spider-Man Remastered";
         profile.controller = ControllerType::Xbox;
         profile.mappings = { { Button::DPadRight, Button::RightStickClick, true } };
-        return profile;
-    } */
-    MappingProfile DefaultProfile() {
-        MappingProfile profile;
-        profile.game = "Bez mapowania";
-        profile.controller = ControllerType::Xbox;
-        // Brak reguł: wejście przechodzi bez zmian.
         return profile;
     }
 
@@ -53,11 +62,22 @@ namespace {
 int main(int argc, char** argv) {
     std::signal(SIGINT, OnSignal);
 
+    const char* profilePath = nullptr;
+    bool useVirtual = false;
+    for (int i = 1; i < argc; ++i) {
+        if (std::string_view(argv[i]) == "--virtual") {
+            useVirtual = true;
+        }
+        else {
+            profilePath = argv[i];
+        }
+    }
+
     MappingProfile profile = DefaultProfile();
-    if (argc > 1) {
-        const auto loaded = LoadProfile(argv[1]);
+    if (profilePath) {
+        const auto loaded = LoadProfile(profilePath);
         if (!loaded) {
-            std::cerr << "Nie udało się wczytać profilu: " << loaded.error << '\n';
+            std::cerr << "Nie udalo się wczytac profilu: " << loaded.error << '\n';
             return 1;
         }
         profile = *loaded.profile;
@@ -70,6 +90,8 @@ int main(int argc, char** argv) {
     }
     if (HasErrors(issues)) return 1;
 
+    // Najpierw otwieramy fizyczny pad, dopiero potem tworzymy wirtualny,
+    // żeby bridge nie wziął wirtualnego za źródło wejścia.
     ControllerInputProvider input;
     std::string error;
     if (!input.Initialize(error)) {
@@ -77,17 +99,34 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+#ifdef REMAPPER_HAS_VIRTUAL_OUTPUT
+    std::unique_ptr<VirtualControllerOutput> output;
+    if (useVirtual) {
+        output = std::make_unique<VirtualControllerOutput>();
+        if (!output->Initialize(error)) {
+            std::cerr << "Wirtualny kontroler: " << error << '\n';
+            return 1;
+        }
+        std::cout << "Utworzono wirtualny kontroler Xbox 360.\n";
+    }
+#else
+    if (useVirtual) {
+        std::cerr << "Opcja --virtual jest dostępna tylko w Windows.\n";
+        return 1;
+    }
+#endif
+
     MappingEngine engine(profile);
 
     std::cout << "Profil: " << profile.game << " (" << ToString(profile.controller) << ")\n";
     if (profile.mappings.empty()) {
-        std::cout << "  (brak reguł, wejście przechodzi bez zmian)\n";
+        std::cout << "  (brak regul, wejscie przechodzi bez zmian)\n";
     }
     for (const auto& rule : profile.mappings) {
         std::cout << "  " << ToString(rule.input) << " -> " << ToString(rule.output)
             << (rule.enabled ? "" : " [wyłączona]") << '\n';
     }
-    std::cout << "Wciskaj przyciski. Ctrl+C konczy dzialanie programu.\n\n";
+    std::cout << "Wciskaj przyciski. Ctrl+C konczy.\n\n";
 
     bool wasConnected = false;
     ButtonSet lastPhysical;
@@ -99,8 +138,8 @@ int main(int argc, char** argv) {
 
         if (connected != wasConnected) {
             wasConnected = connected;
-            std::cout << (connected ? "Podłączono: " + input.DeviceName()
-                : std::string("Rozłączono kontroler."))
+            std::cout << (connected ? "Podlaczono: " + input.DeviceName()
+                : std::string("Rozlaczono kontroler."))
                 << '\n';
         }
 
@@ -111,6 +150,10 @@ int main(int argc, char** argv) {
                 << "   |   Gra widzi: " << Describe(mapped) << '\n';
             lastPhysical = physical;
             lastMapped = mapped;
+
+#ifdef REMAPPER_HAS_VIRTUAL_OUTPUT
+            if (output) output->Submit(mapped);
+#endif
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
